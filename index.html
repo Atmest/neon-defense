@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071312">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:,">
+<title>霓虹防线 · 波次生存</title>
+<style>
+:root{--ink:#071312;--text:#edf8ed;--muted:#9db7ad;--mint:#8ff0b3;--amber:#ffc857;--coral:#ff6b5e;--cyan:#66d9ef;--yellow:#ffe66d;--line:#28443e}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#050c0c}
+body{font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}button:active{transform:translateY(1px) scale(.985)}
+button:disabled{cursor:not-allowed;opacity:.45;filter:saturate(.3)}button:disabled:active{transform:none}
+[hidden]{display:none!important}
+#app{width:100%;height:100%;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#15251f 0,#07100f 46%,#040909 100%)}
+.game-shell{position:relative;width:100vw;height:100vh;height:100dvh;overflow:hidden;isolation:isolate;background:var(--ink);box-shadow:0 0 80px #000a}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;z-index:4;inset:0 0 auto;pointer-events:none;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:grid;gap:8px;background:linear-gradient(#071312ed 0%,#071312a8 65%,transparent 100%)}
+.hud-top{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}.hp-block{min-width:0}.hp-label{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin-bottom:5px}.hp-label b{font-size:12px;color:var(--text);font-variant-numeric:tabular-nums}
+.hp-track{height:10px;border:1px solid #49675d;background:#08110f;clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,0 100%)}.hp-fill{height:100%;width:100%;background:linear-gradient(90deg,#54d98a,var(--mint));transform-origin:left}
+.hud-stat{text-align:right;min-width:58px}.hud-stat small{display:block;color:var(--muted);font-size:10px;letter-spacing:.06em}.hud-stat strong{display:block;font:800 17px/1.15 "Arial Narrow",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.hud-bottom{display:flex;align-items:center;gap:6px;min-height:44px}.weapon-chip,.level-chip{height:32px;display:flex;align-items:center;gap:7px;padding:0 9px;border:1px solid var(--line);background:#10211edb;font-size:12px;font-weight:700;white-space:nowrap}.weapon-glyph{display:grid;place-items:center;width:22px;height:22px}.weapon-glyph svg{width:20px;height:20px}.level-chip{color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis}.hud-actions{margin-left:auto;display:flex;gap:6px;pointer-events:auto}
+.icon-btn{width:44px;height:44px;border:1px solid #36534b;background:#10211ee8;display:grid;place-items:center;font:800 12px/1 Arial}.icon-btn:hover{background:#1b3530;border-color:#6a9283}.pause-icon{display:flex;gap:4px}.pause-icon i{display:block;width:4px;height:15px;background:var(--text)}
+.overlay{position:absolute;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));background:#03100ed9;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}.overlay.initial{background:linear-gradient(180deg,#061310b8,#03100ef2)}
+.panel{width:100%;max-width:430px;max-height:100%;overflow:auto;scrollbar-width:thin;padding:22px 16px 16px;border:1px solid #36554b;background:linear-gradient(145deg,#122521f5,#091714fa);box-shadow:0 18px 70px #0009;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+.brand-mark{width:48px;height:48px;margin:0 auto 13px;position:relative;border:1px solid #6c9b83;transform:rotate(45deg);background:#16352b;box-shadow:inset 0 0 0 6px #0a1815,0 0 24px #8ff0b326}.brand-mark:after{content:"";position:absolute;inset:12px;background:var(--mint);box-shadow:0 0 16px #8ff0b380}
+.eyebrow{text-align:center;color:var(--mint);font:800 10px/1.4 Arial,sans-serif;letter-spacing:.24em;margin-bottom:7px}h1,h2{text-align:center;line-height:1.15;letter-spacing:.06em}h1{font-size:32px}h2{font-size:25px}.subtitle{text-align:center;color:var(--muted);font-size:13px;line-height:1.65;margin:10px auto 18px;max-width:31em}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cards.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.choice-card{position:relative;min-height:174px;padding:14px 9px 12px;text-align:left;background:#12241f;border:1px solid #355249;display:flex;flex-direction:column;align-items:stretch;transition:transform .14s ease-out,background .14s,border-color .14s;overflow:hidden}.choice-card:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--card-color,var(--mint));opacity:.85}.choice-card:hover:not(:disabled){background:#1a332b;border-color:var(--card-color,var(--mint));transform:translateY(-3px)}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:4px}.card-key{font:700 9px/1 Arial;color:#77998a;border:1px solid #355249;padding:3px 4px}.weapon-symbol{height:48px;display:flex;align-items:center;color:var(--card-color,var(--mint));font:900 35px/1 Arial}.weapon-symbol svg{width:39px;height:39px;filter:drop-shadow(0 0 7px currentColor)}.card-name{font-size:16px;font-weight:900;letter-spacing:.05em}.card-level{font-size:10px;color:var(--amber);font-weight:800;margin-top:3px;min-height:14px}.card-desc{font-size:11px;line-height:1.55;color:var(--muted);margin-top:7px;flex:1}.card-meta:empty{display:none}.card-meta{font:700 10px/1.4 Arial,sans-serif;color:var(--text);margin-top:9px;padding-top:7px;border-top:1px solid #2a423b}
+.help{display:flex;justify-content:center;gap:14px;margin-top:15px;color:#8aa69a;font-size:11px;line-height:1.5}.help span{white-space:nowrap}.help b{color:var(--text)}.primary-btn,.secondary-btn{min-height:48px;width:100%;padding:12px 16px;font-weight:900;letter-spacing:.08em}.primary-btn{background:var(--mint);color:#092017;box-shadow:0 5px 20px #8ff0b320}.primary-btn:hover{background:#b2ffc9}.secondary-btn{background:#172c26;border:1px solid #3b584f;color:var(--text)}.secondary-btn:hover{background:#203b32}.button-stack{display:grid;gap:9px;margin-top:20px}
+.result-badge{width:max-content;margin:0 auto 12px;padding:5px 10px;border:1px solid var(--mint);color:var(--mint);font:800 10px/1 Arial;letter-spacing:.2em}.result-badge.lose{border-color:var(--coral);color:var(--coral)}.result-stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:22px;border-block:1px solid #2d4840}.result-stat{text-align:center;padding:16px 4px}.result-stat+.result-stat{border-left:1px solid #2d4840}.result-stat strong{display:block;font:900 24px/1.2 Arial;color:var(--amber);font-variant-numeric:tabular-nums}.result-stat span{display:block;margin-top:5px;font-size:11px;color:var(--muted)}.pause-summary{text-align:center;color:var(--muted);font-size:13px;margin:14px 0 4px;line-height:1.8}
+.toast{position:absolute;z-index:7;left:50%;top:23%;transform:translate(-50%,-50%);padding:8px 15px;background:#0b1b18ed;border:1px solid var(--amber);color:var(--amber);font-size:13px;font-weight:800;letter-spacing:.06em;pointer-events:none;white-space:nowrap;animation:toast-in .2s ease-out}@keyframes toast-in{from{opacity:0;transform:translate(-50%,-40%) scale(.95)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.wave-overlay{position:absolute;z-index:8;inset:0;display:grid;place-items:center;pointer-events:none;background:#03100e66}.wave-box{text-align:center;padding:24px 44px;border-block:1px solid #8ff0b388;background:#071713ed;min-width:230px;box-shadow:0 15px 50px #0008}.wave-box small{display:block;color:var(--mint);font:800 10px/1 Arial;letter-spacing:.28em;margin-bottom:9px}.wave-box strong{display:block;font-size:34px;letter-spacing:.12em}.wave-box span{display:block;margin-top:9px;color:var(--muted);font-size:12px}
+.ability-btn{position:absolute;z-index:5;right:14px;bottom:calc(124px + env(safe-area-inset-bottom));width:70px;height:70px;border-radius:50%;border:2px solid var(--yellow);background:#26230ee8;color:var(--yellow);box-shadow:0 0 22px #ffe66d33;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:900;touch-action:manipulation}.ability-btn svg{width:28px;height:28px}.ability-btn small{font-size:10px}.ability-btn.cooldown{border-color:#766f43;color:#b7ad77;box-shadow:none}.ability-btn:disabled{opacity:1}
+.aim-bar{position:absolute;z-index:7;left:12px;right:12px;top:calc(112px + env(safe-area-inset-top));min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:13px;background:#28250beF;border:1px solid var(--yellow);color:var(--yellow);font-size:12px;font-weight:800}.aim-bar button{min-width:64px;min-height:46px;background:#3c3614;color:var(--text)}
+.desktop-rail{display:none}@media(min-width:600px){.game-shell{height:min(900px,100dvh);width:auto;aspect-ratio:9/16;border-inline:1px solid #20342f}.desktop-rail{display:block;position:fixed;z-index:-1;color:#2d4940;font:700 10px/1 Arial;letter-spacing:.35em;writing-mode:vertical-rl}.rail-left{left:5vw;top:12vh}.rail-right{right:5vw;bottom:12vh;transform:rotate(180deg)}}
+@media(max-width:350px){.panel{padding-inline:11px}.cards{gap:5px}.choice-card{padding-inline:7px}.card-name{font-size:14px}.card-desc{font-size:10px}.help{gap:8px;font-size:10px}}
+@media(max-height:690px){.panel{padding-top:15px}.brand-mark{width:36px;height:36px;margin-bottom:9px}.brand-mark:after{inset:9px}h1{font-size:26px}.subtitle{margin:7px auto 11px}.choice-card{min-height:146px}.weapon-symbol{height:36px;font-size:28px}.weapon-symbol svg{width:32px;height:32px}.help{margin-top:10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><span class="desktop-rail rail-left">NEON DEFENSE / WAVE PROTOCOL</span><main class="game-shell" id="gameShell" aria-label="霓虹防线游戏区域">
+<canvas id="gameCanvas" aria-label="游戏画面：拖动或使用左右方向键移动"></canvas>
+<section class="hud" id="hud" hidden aria-label="游戏状态"><div class="hud-top"><div class="hp-block"><div class="hp-label"><span>防线完整度</span><b id="hpText">100 / 100</b></div><div class="hp-track"><div class="hp-fill" id="hpFill"></div></div></div><div class="hud-stat"><small id="waveLabel">第 1 波</small><strong id="timeText">00:00</strong></div><div class="hud-stat"><small>击杀</small><strong id="killText">0</strong></div></div><div class="hud-bottom"><div class="weapon-chip"><span class="weapon-glyph" id="weaponGlyph"></span><span id="weaponName">飞刀</span></div><div class="level-chip" id="statText">数量 1 · 效果 Lv.0</div><div class="hud-actions"><button class="icon-btn" id="soundBtn" aria-label="关闭声音">SND</button><button class="icon-btn" id="pauseBtn" aria-label="暂停游戏"><span class="pause-icon"><i></i><i></i></span></button></div></div></section>
+<button class="ability-btn" id="abilityBtn" hidden aria-label="选择大闪电落点"><span id="abilityIcon"></span><small id="abilityText">大闪电</small></button>
+<div class="aim-bar" id="aimBar" hidden><span>点击画面选择大闪电落点</span><button id="cancelAimBtn">取消</button></div>
+<div class="wave-overlay" id="waveOverlay" hidden><div class="wave-box"><small id="waveEyebrow">INCOMING</small><strong id="waveTitle">第 1 波</strong><span id="waveSubtitle">10 个敌人正在接近</span></div></div>
+<div class="toast" id="toast" hidden></div>
+<section class="overlay initial" id="choiceOverlay" role="dialog" aria-modal="true" aria-labelledby="choiceTitle"><div class="panel"><div class="brand-mark" id="brandMark"></div><div class="eyebrow" id="choiceEyebrow">ENDLESS SURVIVAL</div><h1 id="choiceTitle">霓虹防线</h1><p class="subtitle" id="choiceSubtitle">拖动走位，武器自动攻击。<br>击退一波又一波的敌人。</p><div class="cards" id="choiceCards"></div><div class="help" id="choiceHelp"><span><b>手机</b> 按住拖动</span><span><b>电脑</b> ← / →</span><span><b>攻击</b> 全自动</span></div></div></section>
+<section class="overlay" id="pauseOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="panel"><div class="eyebrow">SYSTEM STANDBY</div><h2 id="pauseTitle">战斗已暂停</h2><p class="pause-summary" id="pauseSummary"></p><div class="button-stack"><button class="primary-btn" id="resumeBtn">继续战斗</button><button class="secondary-btn" id="pauseSoundBtn">声音：开启</button><button class="secondary-btn" id="pauseRestartBtn">重新开始</button></div></div></section>
+<section class="overlay" id="resultOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="panel"><div class="result-badge" id="resultBadge">VICTORY</div><h2 id="resultTitle">防线守住了</h2><p class="subtitle" id="resultSubtitle">黎明抵达，你的防线仍在运转。</p><div class="result-stats"><div class="result-stat"><strong id="resultTime">03:00</strong><span>生存时间</span></div><div class="result-stat"><strong id="resultKills">0</strong><span>击杀数</span></div><div class="result-stat"><strong id="resultLevels">0</strong><span>强化总等级</span></div></div><div class="button-stack"><button class="primary-btn" id="restartBtn">重新开始</button></div></div></section>
+</main><span class="desktop-rail rail-right">AUTOFIRE / HOLD THE LINE</span></div>
+<script>
+(()=>{
+'use strict';
+/* ================================================================
+   数值配置：波次、武器、掉落与成长均在这里调整
+   ================================================================ */
+const CONFIG={
+  logicalWidth:450,                 // 游戏逻辑坐标宽度
+  fixedStep:1/60,                   // 固定逻辑步长（秒）
+  maxFrameDelta:0.05,               // 单帧最大补偿时间，防止切后台后追帧
+  maxDpr:2,                         // 高清屏像素倍率上限
+  randomSeed:20261218,              // 随机种子
+  player:{maxHp:100,keyboardSpeed:350,bottomOffset:86,radius:17,dragSensitivity:1,hurtFlash:.35}, // 玩家血量、移速、底部距离、半径、拖动灵敏度、受击闪烁
+  waves:{
+    initialCount:10,                // 第 1 波怪物数量
+    countPerWave:2,                 // 每波额外增加的小怪数量
+    initialHp:100,                  // 第 1 波普通怪初始血量
+    hpMultiplierPerWave:1.8,        // 每波血量倍率：100→180→324……
+    initialDamage:10,               // 第 1 波普通怪突破防线的伤害
+    damagePerWave:2,                // 每波增加的小怪突破伤害
+    spawnInterval:.42,              // 同一波内相邻怪物出现间隔（秒）
+    baseSpeed:32,                   // 普通怪基础下移速度
+    speedPerWave:.7,                // 每波增加的下移速度
+    radius:14,                      // 普通怪碰撞半径
+    bannerSeconds:1.05,             // 每波开始/结束标题停留时间（秒）
+    eliteStartWave:1,               // 精英怪从第几波开始出现
+    eliteChance:.18,                // 精英基础出现概率（提高精英出场频率）
+    eliteChancePerWave:.025,        // 每波增加的精英概率
+    eliteChanceMax:.50,             // 精英出现概率上限
+    eliteHpMultiplier:2.5,          // 精英怪血量为小怪的 2.5 倍
+    eliteRadius:23,                 // 精英怪碰撞半径
+    eliteSpeedMultiplier:.8,        // 精英怪移速倍率
+    eliteDamageMultiplier:1.5,      // 精英突破伤害为小怪的 1.5 倍
+    bossEveryWaves:5,               // 每隔 5 波出现一个 BOSS 波
+    bossHpTotalRatio:.35,           // BOSS 血量 = 当前波全部小怪总血量 ×35%
+    bossDamageMultiplier:2,         // BOSS 突破伤害为小怪的 2 倍
+    bossRadius:36,                  // BOSS 碰撞半径
+    bossSpeedMultiplier:.55,        // BOSS 移速倍率
+    shieldHpRatio:.65,              // 护盾值占精英最大生命比例
+    regenRatioPerSecond:.012        // 回血精英每秒恢复最大生命比例
+  },
+  weapons:{
+    knife:{name:'飞刀',damage:30,rate:4,speed:560,radius:6,color:'#8ff0b3'},             // 飞刀初始伤害、攻速、弹速、碰撞半径、颜色
+    fireball:{name:'火球',damage:50,rate:3,speed:560,radius:9,explosionRadius:58,color:'#ff9c55'}, // 火球额外含爆炸半径
+    lightning:{name:'雷电',damage:60,rate:2.5,speed:560,radius:14,chainTargets:2,maxLevelChainTargets:3,chainRange:145,color:'#ffe66d'} // 雷电初始伤害、攻速、直线弹速、加宽碰撞半径；普通命中及连锁共 2 个敌人，六档增至 3 个，另含连锁范围
+  },
+  weaponUpgrades:{
+    quantityPerLevel:1,             // 数量每级 +1
+    maxProjectiles:8,               // 三种武器的弹幕数量上限均为 8 发，不再进阶或重置
+    damageMultiplierPerLevel:1.3,   // 每次伤害强化使当前伤害 ×1.3，即提升 30%
+    knifeFanAngle:.13,              // 飞刀相邻弹道的扇形夹角（弧度）
+    lightningFanAngle:.055,         // 雷电相邻直线弹道的扇形夹角，比飞刀更窄
+    fireballSpacing:20,             // 火球并排发射时的相邻间距（更紧凑）
+    attackRatePerLevel:.8           // 攻速每级 +0.8 次/秒，仅参与内部计算
+  },
+  effects:{
+    maxElementLevel:{knife:5,fireball:5,lightning:6}, // 三种武器的效果档位上限
+    poisonStackMax:10,              // 飞刀毒液最多叠加 10 层
+    poisonDuration:3,               // 毒液持续时间，命中会刷新（秒）
+    poisonPercentPerSecond:[.01,.0125,.015,.0175,.02], // 1～5 档每层每秒扣除最大生命 1%、1.25%、1.5%、1.75%、2%
+    poisonFullStackBurst:[.10,.125,.15,.175,.20], // 1～5 档叠满 10 层时分别扣除最大生命 10%～20%
+    lifestealAtLevel:5,             // 飞刀达到该效果档位后获得吸血
+    lifestealRatio:.05,             // 造成伤害的 5% 回复玩家生命
+    burnDuration:6,                 // 灼烧在怪物身上的持续时间（秒），足够完成五次结算并蔓延
+    burnPercentPerSecond:.02,       // 灼烧每档每秒扣除最大生命 2%
+    burnSpreadTicks:5,              // 每只怪物累计结算 5 次灼烧后蔓延
+    burnSpreadCells:1,              // 蔓延范围为附近 1 格；一格 = 普通小怪直径（waves.radius × 2），按圆心距离判定
+    burnSpreadFireballs:2,          // 蔓延一次性伤害相当于几个当前火球
+    burnZoneDuration:2.5,           // 火球爆炸后燃烧区域的视觉/附着持续时间
+    stunBaseSeconds:.5,             // 雷电麻痹基础时长 0.5 秒
+    stunPerLevel:.05,               // 每个雷电效果档位额外增加 0.05 秒，六档为 0.8 秒
+    stunImmunitySeconds:1.5,        // 每次麻痹结束后，1.5 秒内不能再次被麻痹（不显示）
+    bigLightningLevel:6,            // 大闪电解锁所需雷电效果档位
+    bigLightningDamageMultiplier:3,   // 大闪电伤害 = 当前雷电伤害 ×3，随普通伤害强化提升
+    bigLightningRadius:112,         // 大闪电基础范围
+    bigLightningCooldown:8,         // 大闪电冷却（秒）
+    tickInterval:.25,               // 持续伤害结算间隔
+    hitFlash:.075,lightningLife:.16,damageTextLife:.65,shakeOnExplosion:.5,shakeOnHurt:1.5,maxShake:2 // 降低所有屏幕震动强度
+  },
+  drops:{
+    normalChance:.15,               // 普通小怪总掉落概率 15%
+    eliteChance:.25,                // 精英怪总掉落概率 25%
+    bossChance:.35,                 // BOSS 总掉落概率 35%
+    weaponShare:.5,                 // 成功掉落后为武器升级的概率，其余为装备箱
+    medicalHeal:40,                 // 医疗箱恢复生命值
+    fallSpeed:48,magnetRadius:110,magnetSpeed:320,pickupRadius:25 // 下落速度、吸附半径/速度、拾取半径
+  },
+  pools:{enemies:180,projectiles:320,particles:480,damageTexts:120,drops:60,beams:140,burnZones:40,strikes:100}, // 各类对象池容量
+  audio:{masterVolume:.48,musicInterval:.5} // 总音量由 0.24 翻倍至 0.48，另含背景节拍间隔
+};
+
+/* ============================ 基础工具、状态与对象池 ============================ */
+const $=id=>document.getElementById(id),canvas=$('gameCanvas'),ctx=canvas.getContext('2d',{alpha:false,desynchronized:true}),shell=$('gameShell');
+const ui={hud:$('hud'),hpText:$('hpText'),hpFill:$('hpFill'),timeText:$('timeText'),killText:$('killText'),waveLabel:$('waveLabel'),weaponGlyph:$('weaponGlyph'),weaponName:$('weaponName'),statText:$('statText'),choice:$('choiceOverlay'),cards:$('choiceCards'),choiceTitle:$('choiceTitle'),choiceEyebrow:$('choiceEyebrow'),choiceSubtitle:$('choiceSubtitle'),choiceHelp:$('choiceHelp'),brand:$('brandMark'),pause:$('pauseOverlay'),pauseSummary:$('pauseSummary'),result:$('resultOverlay'),resultBadge:$('resultBadge'),resultTitle:$('resultTitle'),resultSubtitle:$('resultSubtitle'),resultTime:$('resultTime'),resultKills:$('resultKills'),resultLevels:$('resultLevels'),toast:$('toast'),sound:$('soundBtn'),pauseSound:$('pauseSoundBtn'),wave:$('waveOverlay'),waveEyebrow:$('waveEyebrow'),waveTitle:$('waveTitle'),waveSubtitle:$('waveSubtitle'),ability:$('abilityBtn'),abilityIcon:$('abilityIcon'),abilityText:$('abilityText'),aim:$('aimBar')};
+const TAU=Math.PI*2,STEP=CONFIG.fixedStep,weaponKeys=['knife','fireball','lightning'];
+let W=CONFIG.logicalWidth,H=800,DPR=1,defenseY=700,state='select',previousState='playing',lastTime=0,accumulator=0,ambientTime=0,hudTimer=0,toastTimer=0,lastHudWeapon='';
+let rngState=CONFIG.randomSeed>>>0,nextEnemyId=1,nextBulletId=1;
+function rand(){let t=rngState+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}
+function clamp(v,a,b){return v<a?a:v>b?b:v}
+function formatTime(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function totalLevels(){return game.quantityLevel+game.damageLevel+game.rateLevel+game.elementLevel}
+function currentDamage(){return CONFIG.weapons[game.weapon].damage*Math.pow(CONFIG.weaponUpgrades.damageMultiplierPerLevel,game.damageLevel)}
+function attackRate(){return CONFIG.weapons[game.weapon].rate+game.rateLevel*CONFIG.weaponUpgrades.attackRatePerLevel}
+function lightningStunDuration(){return game.elementLevel>0?CONFIG.effects.stunBaseSeconds+game.elementLevel*CONFIG.effects.stunPerLevel:0}
+function projectileCount(){return Math.min(CONFIG.weaponUpgrades.maxProjectiles,1+game.quantityLevel*CONFIG.weaponUpgrades.quantityPerLevel)}
+function upgradeQuantity(){
+  if(projectileCount()>=CONFIG.weaponUpgrades.maxProjectiles)return false;
+  game.quantityLevel++;showToast('弹幕数量 +1');return true;
+}
+function waveCount(wave=game.wave){return CONFIG.waves.initialCount+(wave-1)*CONFIG.waves.countPerWave}
+function waveHp(wave=game.wave){return CONFIG.waves.initialHp*Math.pow(CONFIG.waves.hpMultiplierPerWave,wave-1)}
+function waveDamage(wave=game.wave){return CONFIG.waves.initialDamage+(wave-1)*CONFIG.waves.damagePerWave}
+function isBossWave(wave=game.wave){return wave%CONFIG.waves.bossEveryWaves===0}
+function bossHp(wave=game.wave){return waveHp(wave)*waveCount(wave)*CONFIG.waves.bossHpTotalRatio}
+const game={elapsed:0,kills:0,hp:100,weapon:'knife',wave:1,waveSpawnLeft:0,spawnTimer:0,waveTimer:0,wavePhase:'intro',attackTimer:0,bossPending:false,quantityLevel:0,damageLevel:0,rateLevel:0,elementLevel:0,bigCooldown:0,shake:0,hurtFlash:0,recoil:0,musicTimer:0};
+const player={x:W/2,y:H-CONFIG.player.bottomOffset,r:CONFIG.player.radius},aim={x:W/2,y:H*.4};
+const input={left:false,right:false,pointerId:null,startX:0,startPlayerX:0};
+const perf={fps:60,frames:0,clock:0,maxEnemies:0};
+function Pool(size,factory){this.items=[];this.free=[];this.active=[];for(let i=0;i<size;i++){const item=factory();item.active=false;this.items.push(item);this.free.push(item)}}
+Pool.prototype.obtain=function(){const item=this.free.pop();if(!item)return null;item.active=true;this.active.push(item);return item};
+Pool.prototype.reset=function(){this.active.length=0;this.free.length=0;for(let i=0;i<this.items.length;i++){this.items[i].active=false;this.free.push(this.items[i])}};
+function sweep(pool){const a=pool.active;for(let i=a.length-1;i>=0;i--){if(!a[i].active){const item=a[i];a[i]=a[a.length-1];a.pop();pool.free.push(item)}}}
+const enemies=new Pool(CONFIG.pools.enemies,()=>({id:0,x:0,y:0,r:0,hp:0,maxHp:0,speed:0,elite:false,boss:false,trait:'',shield:0,maxShield:0,flash:0,stun:0,stunImmunity:0,lastKnifeId:0,phase:0,variant:0,poisonStacks:0,poisonTime:0,poisonTick:0,poisonBursted:false,burnLevel:0,burnTime:0,burnTick:0,burnSpread:0}));
+const projectiles=new Pool(CONFIG.pools.projectiles,()=>({id:0,type:'knife',x:0,y:0,vx:0,vy:0,r:0,damage:0,angle:0}));
+const particles=new Pool(CONFIG.pools.particles,()=>({x:0,y:0,vx:0,vy:0,life:0,maxLife:0,size:0,color:'#fff',gravity:0}));
+const damageTexts=new Pool(CONFIG.pools.damageTexts,()=>({x:0,y:0,life:0,maxLife:0,text:'',color:'#fff',size:14}));
+const drops=new Pool(CONFIG.pools.drops,()=>({type:'weapon',x:0,y:0,phase:0}));
+const beams=new Pool(CONFIG.pools.beams,()=>({x1:0,y1:0,x2:0,y2:0,life:0,maxLife:0,color:'#ffe66d',width:2,seed:0}));
+const burnZones=new Pool(CONFIG.pools.burnZones,()=>({x:0,y:0,r:0,life:0,maxLife:0,tick:0,phase:0}));
+const strikes=new Pool(CONFIG.pools.strikes,()=>({id:0,x:0,y:0,fromX:0,fromY:0,vx:0,vy:0,r:0,damage:0,angle:0}));
+function clearPools(){enemies.reset();projectiles.reset();particles.reset();damageTexts.reset();drops.reset();beams.reset();burnZones.reset();strikes.reset()}
+let gridCols=0,gridRows=0,grid=[];const GRID_SIZE=64;
+function rebuildGridStructure(){gridCols=Math.ceil(W/GRID_SIZE);gridRows=Math.ceil(H/GRID_SIZE);grid=[];for(let i=0;i<gridCols*gridRows;i++)grid.push([])}
+function fillEnemyGrid(){for(let i=0;i<grid.length;i++)grid[i].length=0;const a=enemies.active;for(let i=0;i<a.length;i++){const e=a[i];if(!e.active)continue;const col=clamp(Math.floor(e.x/GRID_SIZE),0,gridCols-1),row=clamp(Math.floor(e.y/GRID_SIZE),0,gridRows-1);grid[row*gridCols+col].push(e)}}
+function weaponIcon(key){
+  let body='';if(key==='lightning')body='<path d="M18.8 2 7 18h7l-1 12L25 13h-7.5Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/>';else if(key==='fireball')body='<path d="M18 2c2 7-4 8-1 13 2-1 4-4 4-7 6 6 8 12 4 17-4 6-15 6-19-1-4-8 3-14 7-17-1 6 1 8 3 9-2-7 5-8 2-14Z" fill="currentColor"/><path d="M16 19c4 3 4 8 0 10-5-1-6-6 0-10Z" fill="#12241f"/>';else body='<path d="M17 2 22 8 15 25 10 29l1-9Z" fill="currentColor"/><path d="m11 20-5 3 3-8 5-4" fill="none" stroke="currentColor" stroke-width="2"/>';
+  return '<svg viewBox="0 0 32 32" aria-hidden="true">'+body+'</svg>';
+}
+
+/* ============================ 合成音效 ============================ */
+let muted=false;try{muted=localStorage.getItem('neon-defense-muted')==='1'}catch(_){}
+const audio={context:null,master:null,ensure(){if(this.context){if(this.context.state==='suspended')this.context.resume().catch(()=>{});return}try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;this.context=new AC();this.master=this.context.createGain();this.master.gain.value=muted?0:CONFIG.audio.masterVolume;this.master.connect(this.context.destination)}catch(_){}},tone(freq,duration,type='sine',volume=.15,slide=1){if(muted||!this.context||!this.master)return;try{const now=this.context.currentTime,o=this.context.createOscillator(),g=this.context.createGain();o.type=type;o.frequency.setValueAtTime(freq,now);o.frequency.exponentialRampToValueAtTime(Math.max(30,freq*slide),now+duration);g.gain.setValueAtTime(volume,now);g.gain.exponentialRampToValueAtTime(.0001,now+duration);o.connect(g);g.connect(this.master);o.start(now);o.stop(now+duration+.01)}catch(_){}},shoot(type){if(type==='knife')this.tone(560,.045,'triangle',.07,1.7);else if(type==='fireball')this.tone(180,.09,'sawtooth',.08,.55);else this.tone(1050,.09,'square',.06,.28)},hit(){this.tone(120,.035,'square',.03,.7)},explode(){this.tone(90,.16,'sawtooth',.14,.35)},pickup(){this.tone(520,.13,'sine',.15,1.8)},hurt(){this.tone(100,.25,'sawtooth',.18,.45)},select(){this.tone(420,.1,'triangle',.12,1.4)},win(){this.tone(440,.5,'triangle',.15,2)},lose(){this.tone(170,.55,'sawtooth',.14,.4)},beat(step){this.tone(step%4===0?82:62,.08,'sine',.03,.8)},big(){this.tone(1250,.35,'sawtooth',.18,.12)}};
+function updateSoundLabels(){ui.sound.textContent=muted?'OFF':'SND';ui.sound.setAttribute('aria-label',muted?'开启声音':'关闭声音');ui.pauseSound.textContent='声音：'+(muted?'关闭':'开启')}
+function toggleSound(){muted=!muted;audio.ensure();if(audio.master)audio.master.gain.value=muted?0:CONFIG.audio.masterVolume;try{localStorage.setItem('neon-defense-muted',muted?'1':'0')}catch(_){}updateSoundLabels();if(!muted)audio.select()}
+
+/* ============================ 实体、伤害、元素效果 ============================ */
+function spawnParticle(x,y,color,vx,vy,life,size,gravity=0){const p=particles.obtain();if(!p)return;p.x=x;p.y=y;p.vx=vx;p.vy=vy;p.life=p.maxLife=life;p.size=size;p.color=color;p.gravity=gravity}
+function burst(x,y,color,count,speed){for(let i=0;i<count;i++){const a=rand()*TAU,s=speed*(.35+rand()*.65);spawnParticle(x,y,color,Math.cos(a)*s,Math.sin(a)*s,.22+rand()*.28,1.5+rand()*2.8,40)}}
+function floatText(x,y,text,color='#edf8ed',size=14){const t=damageTexts.obtain();if(!t)return;t.x=x+(rand()-.5)*10;t.y=y;t.life=t.maxLife=CONFIG.effects.damageTextLife;t.text=text;t.color=color;t.size=size}
+function addBeam(x1,y1,x2,y2,color='#ffe66d',width=2.5){const b=beams.obtain();if(!b)return;b.x1=x1;b.y1=y1;b.x2=x2;b.y2=y2;b.life=b.maxLife=CONFIG.effects.lightningLife;b.color=color;b.width=width;b.seed=rand()*100}
+function showToast(text){ui.toast.textContent=text;ui.toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{ui.toast.hidden=true},1400)}
+function spawnEnemy(forceElite=false,forcedTrait=''){
+  const e=enemies.obtain();if(!e)return null;const elite=forceElite||(game.wave>=CONFIG.waves.eliteStartWave&&rand()<Math.min(CONFIG.waves.eliteChanceMax,CONFIG.waves.eliteChance+(game.wave-1)*CONFIG.waves.eliteChancePerWave));
+  e.id=nextEnemyId++;e.elite=elite;e.boss=false;e.r=elite?CONFIG.waves.eliteRadius:CONFIG.waves.radius;e.x=e.r+rand()*(W-e.r*2);e.y=-e.r-8;e.maxHp=waveHp()*(elite?CONFIG.waves.eliteHpMultiplier:1);e.hp=e.maxHp;e.speed=(CONFIG.waves.baseSpeed+(game.wave-1)*CONFIG.waves.speedPerWave)*(elite?CONFIG.waves.eliteSpeedMultiplier:1);e.trait=elite?(forcedTrait||(rand()<.5?'shield':'regen')):'';e.maxShield=e.trait==='shield'?e.maxHp*CONFIG.waves.shieldHpRatio:0;e.shield=e.maxShield;e.flash=0;e.stun=0;e.stunImmunity=0;e.lastKnifeId=0;e.phase=rand()*TAU;e.variant=Math.floor(rand()*3);e.poisonStacks=0;e.poisonTime=0;e.poisonTick=0;e.poisonBursted=false;e.burnLevel=0;e.burnTime=0;e.burnTick=0;e.burnTicks=0;e.burnSpreadUsed=false;return e;
+}
+function spawnBoss(){
+  const e=spawnEnemy(false);if(!e)return null;e.boss=true;e.elite=true;e.r=CONFIG.waves.bossRadius;e.x=W/2;e.y=-e.r-12;e.maxHp=bossHp();e.hp=e.maxHp;e.speed=(CONFIG.waves.baseSpeed+(game.wave-1)*CONFIG.waves.speedPerWave)*CONFIG.waves.bossSpeedMultiplier;e.trait='';e.maxShield=0;e.shield=0;return e;
+}
+function healPlayer(amount){const before=game.hp;game.hp=Math.min(CONFIG.player.maxHp,game.hp+amount);const healed=game.hp-before;if(healed>=1)floatText(player.x,player.y-34,'+'+Math.round(healed),'#8ff0b3',15);return healed}
+function dealDamage(e,amount,color='#edf8ed',showNumber=true){
+  if(!e.active||amount<=0)return 0;let remaining=amount,dealt=0;
+  if(e.shield>0){const absorbed=Math.min(e.shield,remaining);e.shield-=absorbed;remaining-=absorbed;dealt+=absorbed;if(showNumber)floatText(e.x,e.y-e.r,String(Math.round(absorbed)),'#66d9ef',12);if(e.shield<=0){burst(e.x,e.y,'#66d9ef',12,100);addBeam(e.x-e.r,e.y,e.x+e.r,e.y,'#66d9ef',3)}}
+  if(remaining>0){const actual=Math.min(e.hp,remaining);e.hp-=remaining;dealt+=actual;if(showNumber)floatText(e.x,e.y-e.r,String(Math.max(1,Math.round(actual))),color,amount>=100?18:13)}
+  e.flash=CONFIG.effects.hitFlash;if(game.weapon==='knife'&&game.elementLevel>=CONFIG.effects.lifestealAtLevel&&dealt>0)healPlayer(dealt*CONFIG.effects.lifestealRatio);if(e.hp<=0)killEnemy(e);return dealt;
+}
+function killEnemy(e){if(!e.active)return;e.active=false;game.kills++;burst(e.x,e.y,e.elite?'#ffc857':'#ff6b5e',e.elite?18:9,e.elite?145:100);rollDrop(e);audio.hit()}
+function hurtPlayer(amount){if(state!=='playing')return;game.hp=Math.max(0,game.hp-amount);game.hurtFlash=CONFIG.player.hurtFlash;game.shake=Math.min(CONFIG.effects.maxShake,game.shake+CONFIG.effects.shakeOnHurt);floatText(player.x,player.y-34,'-'+Math.round(amount),'#ff6b5e',20);burst(player.x,player.y,'#ff6b5e',15,150);audio.hurt();if(game.hp<=0)endGame(false)}
+function applyPoison(e){
+  if(game.elementLevel<=0||!e.active)return;if(e.poisonTime<=0){e.poisonStacks=0;e.poisonBursted=false}e.poisonStacks=Math.min(CONFIG.effects.poisonStackMax,e.poisonStacks+1);e.poisonTime=CONFIG.effects.poisonDuration;e.poisonTick=Math.min(e.poisonTick||CONFIG.effects.tickInterval,CONFIG.effects.tickInterval);
+  if(e.poisonStacks===CONFIG.effects.poisonStackMax&&!e.poisonBursted){e.poisonBursted=true;const pct=CONFIG.effects.poisonFullStackBurst[game.elementLevel-1];dealDamage(e,e.maxHp*pct,'#b8ff78')}
+}
+function applyBurn(e){if(game.elementLevel<=0||!e.active)return;if(e.burnTime<=0){e.burnTick=CONFIG.effects.tickInterval;e.burnTicks=0;e.burnSpreadUsed=false}e.burnLevel=game.elementLevel;e.burnTime=CONFIG.effects.burnDuration}
+function spreadBurn(source){
+  const list=enemies.active,range=CONFIG.waves.radius*2*CONFIG.effects.burnSpreadCells,range2=range*range,damage=currentDamage()*CONFIG.effects.burnSpreadFireballs;
+  for(let i=0;i<list.length;i++){const e=list[i];if(!e.active||e===source||e.burnTime>0)continue;const dx=e.x-source.x,dy=e.y-source.y;if(dx*dx+dy*dy<=range2){addBeam(source.x,source.y,e.x,e.y,'#ff9c55',2);dealDamage(e,damage,'#ffad66');if(e.active)applyBurn(e)}}
+}
+function addBurnZone(x,y){const z=burnZones.obtain();if(!z)return;z.x=x;z.y=y;z.r=CONFIG.weapons.fireball.explosionRadius*.9;z.life=z.maxLife=CONFIG.effects.burnZoneDuration;z.tick=0;z.phase=rand()*TAU}
+function rollDrop(e){const chance=e.boss?CONFIG.drops.bossChance:e.elite?CONFIG.drops.eliteChance:CONFIG.drops.normalChance;if(rand()<chance)spawnDrop(rand()<CONFIG.drops.weaponShare?'weapon':'equipment',e.x,e.y)}
+function spawnDrop(type,x,y){const d=drops.obtain();if(!d)return;d.type=type;d.x=x;d.y=y;d.phase=rand()*TAU}
+
+/* ============================ 武器攻击：飞刀 / 火球 / 黄色连锁雷电 ============================ */
+function fireWeapon(){
+  const type=game.weapon,damage=currentDamage(),def=CONFIG.weapons[type],count=projectileCount(),center=(count-1)/2;game.recoil=.055;
+  for(let i=0;i<count;i++){
+    if(type==='lightning'){
+      // 普通雷电沿窄扇形直线飞行，只绘制细竖直激光，命中后才出现曲折闪电与音效。
+      const s=strikes.obtain();if(!s)break;const angle=(i-center)*CONFIG.weaponUpgrades.lightningFanAngle;
+      s.id=nextBulletId++;s.x=s.fromX=player.x;s.y=s.fromY=player.y-25;s.r=def.radius;s.damage=damage;s.angle=angle;s.vx=Math.sin(angle)*def.speed;s.vy=-Math.cos(angle)*def.speed;
+      continue;
+    }
+    const b=projectiles.obtain();if(!b)break;const angle=type==='knife'?(i-center)*CONFIG.weaponUpgrades.knifeFanAngle:0,offset=type==='fireball'?(i-center)*CONFIG.weaponUpgrades.fireballSpacing:0;
+    b.id=nextBulletId++;b.type=type;b.x=player.x+offset;b.y=player.y-player.r-8;b.r=def.radius;b.damage=damage;b.angle=angle;b.vx=Math.sin(angle)*def.speed;b.vy=-Math.cos(angle)*def.speed;
+  }
+  if(type!=='lightning')audio.shoot(type);
+}
+function applyStun(e,duration){
+  if(!e.active||duration<=0||e.stun>0||e.stunImmunity>0)return false;
+  e.stun=duration;return true;
+}
+function triggerLightning(s,firstTarget){
+  audio.shoot('lightning');
+  const isMax=game.elementLevel>=CONFIG.effects.maxElementLevel.lightning,list=enemies.active,maxTargets=isMax?CONFIG.weapons.lightning.maxLevelChainTargets:CONFIG.weapons.lightning.chainTargets,stun=lightningStunDuration(),chainId=s.id;
+  let fromX=s.fromX,fromY=s.fromY,current=firstTarget;
+  for(let hit=0;hit<maxTargets&&current;hit++){
+    current.lightningMark=chainId;addBeam(fromX,fromY,current.x,current.y,'#ffe66d',hit===0?3.4:2.5);burst(current.x,current.y,'#ffe66d',5,85);dealDamage(current,s.damage,'#fff2a6');if(current.active)applyStun(current,stun);fromX=current.x;fromY=current.y;
+    let next=null,nearest=CONFIG.weapons.lightning.chainRange*CONFIG.weapons.lightning.chainRange;
+    for(let j=0;j<list.length;j++){const e=list[j];if(!e.active||e.lightningMark===chainId)continue;const dx=e.x-fromX,dy=e.y-fromY,d2=dx*dx+dy*dy;if(d2<nearest){nearest=d2;next=e}}
+    current=next;
+  }
+}
+function collideStrike(s){
+  const col=clamp(Math.floor(s.x/GRID_SIZE),0,gridCols-1),row=clamp(Math.floor(s.y/GRID_SIZE),0,gridRows-1);
+  for(let yy=Math.max(0,row-1);yy<=Math.min(gridRows-1,row+1);yy++)for(let xx=Math.max(0,col-1);xx<=Math.min(gridCols-1,col+1);xx++){
+    const cell=grid[yy*gridCols+xx];for(let i=0;i<cell.length;i++){const e=cell[i];if(!e.active)continue;const dx=e.x-s.x,dy=e.y-s.y,rr=e.r+s.r;if(dx*dx+dy*dy<=rr*rr){triggerLightning(s,e);s.active=false;return}}
+  }
+}
+function updateStrikes(dt){
+  const list=strikes.active;
+  for(let i=0;i<list.length;i++){
+    const s=list[i];if(!s.active)continue;s.x+=s.vx*dt;s.y+=s.vy*dt;
+    if(s.y<-45||s.x<-40||s.x>W+40){s.active=false;continue}collideStrike(s);
+  }
+}
+function explodeFireball(x,y,damage){
+  game.shake=Math.min(CONFIG.effects.maxShake,game.shake+CONFIG.effects.shakeOnExplosion);burst(x,y,'#ff9c55',14,145);const radius=CONFIG.weapons.fireball.explosionRadius,a=enemies.active;
+  for(let i=0;i<a.length;i++){const e=a[i];if(!e.active)continue;const dx=e.x-x,dy=e.y-y;if(dx*dx+dy*dy<=(radius+e.r)*(radius+e.r)){dealDamage(e,damage,'#ffb267');if(e.active)applyBurn(e)}}if(game.elementLevel>0)addBurnZone(x,y);audio.explode();
+}
+function collideProjectile(b){
+  const col=clamp(Math.floor(b.x/GRID_SIZE),0,gridCols-1),row=clamp(Math.floor(b.y/GRID_SIZE),0,gridRows-1);
+  for(let yy=Math.max(0,row-1);yy<=Math.min(gridRows-1,row+1);yy++)for(let xx=Math.max(0,col-1);xx<=Math.min(gridCols-1,col+1);xx++){
+    const cell=grid[yy*gridCols+xx];for(let i=0;i<cell.length;i++){const e=cell[i];if(!e.active)continue;const dx=e.x-b.x,dy=e.y-b.y,rr=e.r+b.r;if(dx*dx+dy*dy>rr*rr)continue;
+      if(b.type==='fireball'){explodeFireball(b.x,b.y,b.damage);b.active=false;return}
+      if(e.lastKnifeId===b.id)continue;e.lastKnifeId=b.id;dealDamage(e,b.damage,'#b9ffca');if(e.active)applyPoison(e);burst(b.x,b.y,'#8ff0b3',2,55);
+    }
+  }
+}
+function enterAim(){if(state!=='playing'||game.weapon!=='lightning'||game.elementLevel<CONFIG.effects.bigLightningLevel||game.bigCooldown>0)return;state='aiming';input.pointerId=null;input.left=input.right=false;aim.x=player.x;aim.y=H*.4;ui.aim.hidden=false;ui.ability.disabled=true}
+function cancelAim(){if(state!=='aiming')return;state='playing';ui.aim.hidden=true;lastTime=performance.now()}
+function castBigLightning(x=aim.x,y=aim.y){
+  if(state!=='aiming'||game.bigCooldown>0)return;aim.x=clamp(x,0,W);aim.y=clamp(y,95,player.y-35);state='playing';ui.aim.hidden=true;game.bigCooldown=CONFIG.effects.bigLightningCooldown;const radius=CONFIG.effects.bigLightningRadius,damage=currentDamage()*CONFIG.effects.bigLightningDamageMultiplier;
+  addBeam(aim.x,-20,aim.x,aim.y,'#fff3a1',8);addBeam(aim.x-28,-20,aim.x,aim.y,'#ffe66d',3);burst(aim.x,aim.y,'#ffe66d',38,230);game.shake=CONFIG.effects.maxShake;const list=enemies.active;let hits=0;
+  for(let i=0;i<list.length;i++){const e=list[i];if(!e.active)continue;const dx=e.x-aim.x,dy=e.y-aim.y;if(dx*dx+dy*dy<=(radius+e.r)*(radius+e.r)){hits++;dealDamage(e,damage,'#fff2a6');if(e.active)applyStun(e,lightningStunDuration())}}if(hits>0)audio.big();showToast('大闪电释放');
+}
+
+/* ============================ 固定步长更新与波次 ============================ */
+function updatePlayer(dt){let direction=0;if(input.left)direction--;if(input.right)direction++;if(direction)player.x+=direction*CONFIG.player.keyboardSpeed*dt;player.x=clamp(player.x,player.r+5,W-player.r-5);player.y=H-CONFIG.player.bottomOffset;defenseY=player.y}
+function updateSpawner(dt){if(game.waveSpawnLeft<=0)return;game.spawnTimer-=dt;if(game.spawnTimer>0)return;game.spawnTimer+=CONFIG.waves.spawnInterval;if(game.bossPending){spawnBoss();game.bossPending=false}else spawnEnemy();game.waveSpawnLeft--}
+function updateEnemies(dt){
+  const a=enemies.active,tick=CONFIG.effects.tickInterval;
+  for(let i=0;i<a.length;i++){
+    const e=a[i];if(!e.active)continue;e.flash=Math.max(0,e.flash-dt);
+    if(e.stun>0){e.stun=Math.max(0,e.stun-dt);if(e.stun===0)e.stunImmunity=CONFIG.effects.stunImmunitySeconds}
+    else{e.stunImmunity=Math.max(0,e.stunImmunity-dt);e.y+=e.speed*dt}
+    if(e.trait==='regen'&&e.hp<e.maxHp){e.hp=Math.min(e.maxHp,e.hp+e.maxHp*CONFIG.waves.regenRatioPerSecond*dt);if(rand()<dt*2)spawnParticle(e.x+(rand()-.5)*e.r,e.y,'#8ff0b3',0,-22,.45,2)}
+    if(e.poisonTime>0){e.poisonTime-=dt;e.poisonTick-=dt;if(e.poisonTick<=0){e.poisonTick+=tick;const pct=CONFIG.effects.poisonPercentPerSecond[game.elementLevel-1]||0;dealDamage(e,e.maxHp*pct*e.poisonStacks*tick,'#9ff27c');if(!e.active)continue}if(e.poisonTime<=0){e.poisonStacks=0;e.poisonBursted=false}}
+    if(e.burnTime>0){e.burnTime-=dt;e.burnTick-=dt;if(e.burnTick<=0){e.burnTick+=tick;dealDamage(e,e.maxHp*CONFIG.effects.burnPercentPerSecond*e.burnLevel*tick,'#ffad66');if(!e.active)continue;e.burnTicks++;if(!e.burnSpreadUsed&&e.burnTicks>=CONFIG.effects.burnSpreadTicks){e.burnSpreadUsed=true;spreadBurn(e)}}if(e.burnTime<=0){e.burnLevel=0;e.burnTicks=0;e.burnSpreadUsed=false}}
+    if(e.y+e.r>=player.y){const damage=waveDamage()*(e.boss?CONFIG.waves.bossDamageMultiplier:e.elite?CONFIG.waves.eliteDamageMultiplier:1);e.active=false;hurtPlayer(damage);if(state!=='playing')return}
+  }
+}
+function updateProjectiles(dt){const a=projectiles.active;for(let i=0;i<a.length;i++){const b=a[i];if(!b.active)continue;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.y<-45||b.x<-40||b.x>W+40){b.active=false;continue}collideProjectile(b)}}
+function updateBurnZones(dt){const a=burnZones.active;for(let i=0;i<a.length;i++){const z=a[i];if(!z.active)continue;z.life-=dt;z.tick-=dt;if(z.life<=0){z.active=false;continue}if(z.tick<=0){z.tick+=CONFIG.effects.tickInterval;const list=enemies.active;for(let j=0;j<list.length;j++){const e=list[j];if(!e.active)continue;const dx=e.x-z.x,dy=e.y-z.y;if(dx*dx+dy*dy<=(z.r+e.r)*(z.r+e.r))applyBurn(e)}}}}
+function updateDrops(dt){const a=drops.active,magnet2=CONFIG.drops.magnetRadius*CONFIG.drops.magnetRadius;for(let i=0;i<a.length;i++){const d=a[i];if(!d.active)continue;d.phase+=dt*3;const dx=player.x-d.x,dy=player.y-d.y,d2=dx*dx+dy*dy;if(d2<magnet2){const dist=Math.sqrt(d2)||1,s=CONFIG.drops.magnetSpeed*dt;d.x+=dx/dist*s;d.y+=dy/dist*s}else d.y+=CONFIG.drops.fallSpeed*dt;const pickup=CONFIG.drops.pickupRadius+player.r;if(d2<pickup*pickup){d.active=false;audio.pickup();openDropChoice(d.type);break}if(d.y>H+35)d.active=false}}
+function updateEffects(dt){let a=particles.active;for(let i=0;i<a.length;i++){const p=a[i];p.life-=dt;if(p.life<=0){p.active=false;continue}p.vy+=p.gravity*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.985}a=damageTexts.active;for(let i=0;i<a.length;i++){const t=a[i];t.life-=dt;t.y-=34*dt;if(t.life<=0)t.active=false}a=beams.active;for(let i=0;i<a.length;i++){const b=a[i];b.life-=dt;if(b.life<=0)b.active=false}}
+function update(dt){
+  game.elapsed+=dt;game.bigCooldown=Math.max(0,game.bigCooldown-dt);game.shake=Math.max(0,game.shake-dt*18);game.hurtFlash=Math.max(0,game.hurtFlash-dt);game.recoil=Math.max(0,game.recoil-dt);
+  updatePlayer(dt);updateSpawner(dt);updateEnemies(dt);if(state!=='playing')return;fillEnemyGrid();game.attackTimer-=dt;if(game.attackTimer<=0){game.attackSerial=(game.attackSerial||0)+1;fireWeapon();game.attackTimer+=1/attackRate()}updateProjectiles(dt);updateStrikes(dt);updateBurnZones(dt);updateDrops(dt);updateEffects(dt);
+  game.musicTimer-=dt;if(game.musicTimer<=0){game.musicTimer+=CONFIG.audio.musicInterval;audio.beat(Math.floor(game.elapsed/CONFIG.audio.musicInterval))}perf.maxEnemies=Math.max(perf.maxEnemies,enemies.active.length);
+  sweep(enemies);sweep(projectiles);sweep(particles);sweep(damageTexts);sweep(drops);sweep(beams);sweep(burnZones);sweep(strikes);
+  if(state==='playing'&&game.waveSpawnLeft===0&&enemies.active.length===0)showWaveClear();
+}
+function startWave(number){game.wave=number;game.bossPending=isBossWave(number);game.waveSpawnLeft=waveCount(number)+(game.bossPending?1:0);game.spawnTimer=.12;game.wavePhase='intro';game.waveTimer=CONFIG.waves.bannerSeconds;state='wave';ui.wave.hidden=false;ui.waveEyebrow.textContent=game.bossPending?'BOSS WAVE':'INCOMING';ui.waveTitle.textContent=game.bossPending?'BOSS波':'第 '+number+' 波';ui.waveSubtitle.textContent=game.bossPending?'第 '+number+' 波 · '+waveCount(number)+' 个小怪 + 1 个BOSS':waveCount(number)+' 个敌人';updateHud(true)}
+function showWaveClear(){state='wave';game.wavePhase='clear';game.waveTimer=CONFIG.waves.bannerSeconds;input.left=input.right=false;input.pointerId=null;ui.wave.hidden=false;ui.waveEyebrow.textContent='WAVE CLEARED';ui.waveTitle.textContent='第 '+game.wave+' 波完成';ui.waveSubtitle.textContent='当前击杀 '+game.kills+' · 防线完整度 '+Math.ceil(game.hp)}
+function updateWave(dt){game.waveTimer-=dt;if(game.waveTimer>0)return;if(game.wavePhase==='intro'){state='playing';ui.wave.hidden=true;game.attackTimer=Math.max(game.attackTimer,.08)}else startWave(game.wave+1)}
+
+/* ============================ 开局、暂停、结算 ============================ */
+function resetRun(weapon='knife'){
+  rngState=CONFIG.randomSeed>>>0;nextEnemyId=1;nextBulletId=1;clearPools();game.elapsed=0;game.kills=0;game.hp=CONFIG.player.maxHp;game.weapon=weapon;game.wave=1;game.waveSpawnLeft=0;game.spawnTimer=0;game.waveTimer=0;game.wavePhase='intro';game.bossPending=false;game.attackTimer=.12;game.attackSerial=0;game.quantityLevel=0;game.damageLevel=0;game.rateLevel=0;game.elementLevel=0;game.bigCooldown=0;game.shake=0;game.hurtFlash=0;game.recoil=0;game.musicTimer=0;lastHudWeapon='';player.x=W/2;player.y=H-CONFIG.player.bottomOffset;input.left=input.right=false;input.pointerId=null;accumulator=0;perf.maxEnemies=0;ui.wave.hidden=true;ui.aim.hidden=true;ui.ability.hidden=true;updateHud(true);
+}
+function startRun(weapon){audio.ensure();audio.select();resetRun(weapon);ui.choice.hidden=true;ui.pause.hidden=true;ui.result.hidden=true;ui.hud.hidden=false;lastTime=performance.now();startWave(1)}
+function pauseGame(){if(!['playing','wave','aiming'].includes(state))return;previousState=state;state='paused';input.left=input.right=false;input.pointerId=null;ui.pauseSummary.innerHTML='第 <b>'+game.wave+'</b> 波 · 生存 <b>'+formatTime(game.elapsed)+'</b> · 击杀 <b>'+game.kills+'</b><br>强化总等级 '+totalLevels();ui.pause.hidden=false;$('resumeBtn').focus({preventScroll:true})}
+function resumeGame(){if(state!=='paused')return;audio.ensure();state=previousState;ui.pause.hidden=true;lastTime=performance.now();$('pauseBtn').focus({preventScroll:true})}
+function endGame(victory){if(state==='gameover'||state==='victory')return;state=victory?'victory':'gameover';input.left=input.right=false;input.pointerId=null;ui.aim.hidden=true;ui.wave.hidden=true;ui.ability.hidden=true;ui.resultBadge.textContent=victory?'VICTORY':'RUN OVER';ui.resultBadge.classList.toggle('lose',!victory);ui.resultTitle.textContent=victory?'防线守住了':'防线已失守';ui.resultSubtitle.textContent='抵达第 '+game.wave+' 波 · '+(victory?'黎明抵达，你的防线仍在运转。':'调整强化路线，再守一次最后防线。');ui.resultTime.textContent=formatTime(game.elapsed);ui.resultKills.textContent=game.kills;ui.resultLevels.textContent=totalLevels();ui.result.hidden=false;victory?audio.win():audio.lose();$('restartBtn').focus({preventScroll:true})}
+function returnToSelection(){state='select';resetRun();ui.hud.hidden=true;ui.pause.hidden=true;ui.result.hidden=true;showInitialChoice()}
+
+/* ============================ 新掉落卡片 ============================ */
+function makeCard({name,glyph,desc,meta='',level='',color='#8ff0b3',onChoose,index,disabled=false}){const button=document.createElement('button');button.className='choice-card';button.style.setProperty('--card-color',color);button.setAttribute('aria-label',name+'，'+desc);button.disabled=disabled;button.innerHTML='<div class="card-top"><span class="weapon-symbol">'+glyph+'</span><span class="card-key">'+(index+1)+'</span></div><div class="card-name">'+name+'</div><div class="card-level">'+level+'</div><div class="card-desc">'+desc+'</div><div class="card-meta">'+meta+'</div>';button.addEventListener('click',()=>{if(button.disabled)return;audio.ensure();audio.select();onChoose()});ui.cards.appendChild(button);return button}
+function showInitialChoice(){state='select';ui.choice.hidden=false;ui.choice.classList.add('initial');ui.brand.hidden=false;ui.choiceEyebrow.textContent='ENDLESS SURVIVAL';ui.choiceTitle.textContent='霓虹防线';ui.choiceTitle.style.fontSize='';ui.choiceSubtitle.innerHTML='拖动走位，武器自动攻击。<br>无限波次，血量归零即结束。';ui.choiceHelp.hidden=false;ui.cards.className='cards';ui.cards.textContent='';const descriptions={knife:'直线穿透，叠加百分比毒液',fireball:'范围爆炸，灼烧并向周围蔓延',lightning:'黄色连锁闪电，六档解锁手动技能'};weaponKeys.forEach((key,i)=>{const w=CONFIG.weapons[key];makeCard({name:w.name,glyph:weaponIcon(key),desc:descriptions[key],meta:'基础伤害 '+w.damage,color:w.color,index:i,onChoose:()=>startRun(key)})})}
+function openDropChoice(type){if(state!=='playing')return;state='choice';input.left=input.right=false;input.pointerId=null;ui.choice.hidden=false;ui.choice.classList.remove('initial');ui.brand.hidden=true;ui.choiceHelp.hidden=false;ui.cards.textContent='';ui.choiceTitle.style.fontSize='25px';if(type==='weapon')showWeaponUpgrades();else showEquipmentChoices();const first=ui.cards.querySelector('button:not(:disabled)');if(first)first.focus({preventScroll:true})}
+function resumeFromChoice(){ui.choice.hidden=true;state='playing';lastTime=performance.now();accumulator=0;updateHud(true)}
+function shuffledRoutes(){const routes=['quantity','damage','rate'];for(let i=routes.length-1;i>0;i--){const j=Math.floor(rand()*(i+1)),tmp=routes[i];routes[i]=routes[j];routes[j]=tmp}return routes}
+function showWeaponUpgrades(){
+  ui.choiceEyebrow.textContent='WEAPON UPGRADE';ui.choiceTitle.textContent='武器升级';ui.choiceSubtitle.textContent='随机两项改装，选择一项后继续战斗。';ui.cards.className='cards two';const routes=shuffledRoutes();
+  for(let i=0;i<2;i++){
+    const route=routes[i];
+    if(route==='quantity'){
+      const layout=game.weapon==='fireball'?'并排发射':'扇形排开',isMax=projectileCount()>=CONFIG.weaponUpgrades.maxProjectiles;
+      makeCard({name:'数量强化',glyph:'⋔',level:isMax?'已到上限':'当前 '+projectileCount()+' 发',desc:isMax?'当前武器的攻击数量已经达到上限。':'增加攻击数量，'+layout+'。',meta:isMax?'':'数量 +1',color:'#66d9ef',index:i,disabled:isMax,onChoose:()=>{upgradeQuantity();resumeFromChoice()}});
+    }else if(route==='damage'){
+      makeCard({name:'伤害变高',glyph:'↑',level:'当前 Lv.'+game.damageLevel,desc:'提高当前武器造成的伤害。',meta:'',color:'#ff9c55',index:i,onChoose:()=>{game.damageLevel++;resumeFromChoice();showToast('伤害提升')}});
+    }else makeCard({name:'攻速加快',glyph:'»',level:'当前 Lv.'+game.rateLevel,desc:'攻速提高，攻击间隔进一步缩短。',meta:'攻速提高',color:'#8ff0b3',index:i,onChoose:()=>{game.rateLevel++;resumeFromChoice();showToast('攻速提高')}});
+  }
+}
+function effectDescription(){const key=game.weapon;if(key==='knife')return '强化飞刀的毒液效果，最高档获得吸血。';if(key==='fireball')return '强化火球的灼烧与蔓延效果。';return '强化雷电的连锁与麻痹，最高档解锁大闪电。'}
+function showEquipmentChoices(){
+  ui.choiceEyebrow.textContent='EQUIPMENT CACHE';ui.choiceTitle.textContent='装备箱';ui.choiceSubtitle.textContent='强化当前武器效果，或立刻修复防线。';ui.cards.className='cards two';const key=game.weapon,max=CONFIG.effects.maxElementLevel[key],next=game.elementLevel+1,isMax=game.elementLevel>=max;
+  makeCard({name:'效果提升',glyph:weaponIcon(key),level:isMax?'已满级 · Lv.'+game.elementLevel:'当前 Lv.'+game.elementLevel+' → Lv.'+next,desc:isMax?'当前武器效果已经达到最高档。':effectDescription(),meta:'',color:CONFIG.weapons[key].color,index:0,disabled:isMax,onChoose:()=>{game.elementLevel++;resumeFromChoice();showToast(CONFIG.weapons[key].name+'效果 · '+game.elementLevel+' 档')}});
+  makeCard({name:'医疗箱',glyph:'＋',level:'恢复 '+CONFIG.drops.medicalHeal+' 点生命',desc:'立即修复防线，生命值不会超过上限。',meta:Math.ceil(game.hp)+' → '+Math.min(CONFIG.player.maxHp,Math.ceil(game.hp)+CONFIG.drops.medicalHeal)+' 生命',color:'#8ff0b3',index:1,onChoose:()=>{healPlayer(CONFIG.drops.medicalHeal);resumeFromChoice();showToast('生命恢复 +'+CONFIG.drops.medicalHeal)}});
+}
+function updateHud(force=false){
+  if(!force&&hudTimer<.09)return;hudTimer=0;const hpRatio=clamp(game.hp/CONFIG.player.maxHp,0,1);ui.hpText.textContent=Math.ceil(game.hp)+' / '+CONFIG.player.maxHp;ui.hpFill.style.transform='scaleX('+hpRatio+')';ui.hpFill.style.background=hpRatio<.3?'#ff6b5e':hpRatio<.55?'#ffc857':'';ui.timeText.textContent=formatTime(game.elapsed);ui.killText.textContent=game.kills;ui.waveLabel.textContent=isBossWave()?'BOSS波':'第 '+game.wave+' 波';const w=CONFIG.weapons[game.weapon];if(lastHudWeapon!==game.weapon){ui.weaponGlyph.innerHTML=weaponIcon(game.weapon);ui.abilityIcon.innerHTML=weaponIcon('lightning');lastHudWeapon=game.weapon}ui.weaponGlyph.style.color=w.color;ui.weaponName.textContent=w.name;ui.statText.textContent='数量 '+projectileCount()+' · 效果 Lv.'+game.elementLevel;
+  const unlocked=game.weapon==='lightning'&&game.elementLevel>=CONFIG.effects.bigLightningLevel&&!['select','gameover','victory'].includes(state);ui.ability.hidden=!unlocked;if(unlocked){const cooling=game.bigCooldown>0;ui.ability.classList.toggle('cooldown',cooling);ui.ability.disabled=cooling||state!=='playing';ui.abilityText.textContent=state==='aiming'?'选落点':cooling?Math.ceil(game.bigCooldown)+'s':'就绪';ui.ability.setAttribute('aria-label',cooling?'大闪电冷却 '+Math.ceil(game.bigCooldown)+' 秒':'选择大闪电落点')}
+}
+
+/* ============================ 输入与手动大闪电 ============================ */
+function pointerPosition(event){const rect=canvas.getBoundingClientRect();return{x:(event.clientX-rect.left)/rect.width*W,y:(event.clientY-rect.top)/rect.height*H}}
+canvas.addEventListener('pointerdown',event=>{event.preventDefault();audio.ensure();const p=pointerPosition(event);if(state==='aiming'){aim.x=p.x;aim.y=p.y;castBigLightning();return}if(state!=='playing'||input.pointerId!==null)return;input.pointerId=event.pointerId;input.startX=p.x;input.startPlayerX=player.x;canvas.setPointerCapture(event.pointerId)});
+canvas.addEventListener('pointermove',event=>{const p=pointerPosition(event);if(state==='aiming'){aim.x=p.x;aim.y=p.y;return}if(event.pointerId!==input.pointerId||state!=='playing')return;event.preventDefault();player.x=clamp(input.startPlayerX+(p.x-input.startX)*CONFIG.player.dragSensitivity,player.r+5,W-player.r-5)});
+function releasePointer(event){if(event.pointerId===input.pointerId)input.pointerId=null}canvas.addEventListener('pointerup',releasePointer);canvas.addEventListener('pointercancel',releasePointer);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('keydown',event=>{
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(event.code))event.preventDefault();
+  if(state==='aiming'){if(event.code==='Escape'){cancelAim();return}if(event.code==='Enter'||event.code==='Space'){castBigLightning();return}const step=18;if(event.code==='ArrowLeft')aim.x-=step;if(event.code==='ArrowRight')aim.x+=step;if(event.code==='ArrowUp')aim.y-=step;if(event.code==='ArrowDown')aim.y+=step;aim.x=clamp(aim.x,0,W);aim.y=clamp(aim.y,95,player.y-35);return}
+  if(event.code==='ArrowLeft')input.left=true;if(event.code==='ArrowRight')input.right=true;if(!event.repeat&&(event.code==='Escape'||event.code==='KeyP')){if(['playing','wave'].includes(state))pauseGame();else if(state==='paused')resumeGame()}
+  if(!event.repeat&&(state==='choice'||state==='select')){const number=Number(event.key);if(number>=1&&number<=3){const cards=ui.cards.querySelectorAll('button');if(cards[number-1]&&!cards[number-1].disabled)cards[number-1].click()}}
+  if(!event.repeat&&event.code==='Space'&&(state==='gameover'||state==='victory'))returnToSelection();if(!event.repeat&&event.code==='Space'&&state==='paused')resumeGame();
+},{passive:false});
+window.addEventListener('keyup',event=>{if(event.code==='ArrowLeft')input.left=false;if(event.code==='ArrowRight')input.right=false});
+$('pauseBtn').addEventListener('click',pauseGame);$('resumeBtn').addEventListener('click',resumeGame);$('restartBtn').addEventListener('click',returnToSelection);$('pauseRestartBtn').addEventListener('click',returnToSelection);ui.sound.addEventListener('click',toggleSound);ui.pauseSound.addEventListener('click',toggleSound);ui.ability.addEventListener('click',enterAim);$('cancelAimBtn').addEventListener('click',cancelAim);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&['playing','wave','aiming'].includes(state))pauseGame()});window.addEventListener('blur',()=>{input.left=input.right=false;if(['playing','wave','aiming'].includes(state))pauseGame()});
+let bgGradient=null;
+function resize(){const rect=shell.getBoundingClientRect(),oldH=H;W=CONFIG.logicalWidth;H=W*rect.height/Math.max(1,rect.width);DPR=Math.min(CONFIG.maxDpr,window.devicePixelRatio||1);canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=true;if(oldH&&enemies.active.length){const ratio=H/oldH;for(const list of [enemies.active,projectiles.active,drops.active,burnZones.active])for(let i=0;i<list.length;i++)list[i].y*=ratio}player.y=H-CONFIG.player.bottomOffset;defenseY=player.y;bgGradient=null;rebuildGridStructure()}
+window.addEventListener('resize',resize,{passive:true});
+
+/* ============================ Canvas 绘制与技能瞄准 ============================ */
+const reducedMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches,stars=[],DASH=[10,12],BURN_DASH=[5,7],EMPTY_DASH=[];
+for(let i=0;i<58;i++)stars.push({x:rand()*W,y:rand()*1000,size:.5+rand()*1.5,phase:rand()*TAU,speed:4+rand()*12});
+function drawBackground(){if(!bgGradient){bgGradient=ctx.createLinearGradient(0,0,0,H);bgGradient.addColorStop(0,'#0c201c');bgGradient.addColorStop(.5,'#071412');bgGradient.addColorStop(1,'#0b1714')}ctx.fillStyle=bgGradient;ctx.fillRect(-12,-12,W+24,H+24);ctx.fillStyle='#8ff0b3';for(let i=0;i<stars.length;i++){const s=stars[i],y=(s.y+ambientTime*s.speed)%H;ctx.globalAlpha=.12+.16*(.5+.5*Math.sin(ambientTime+s.phase));ctx.fillRect(s.x,y,s.size,s.size)}ctx.globalAlpha=1;ctx.strokeStyle='#1b352e';ctx.lineWidth=1;ctx.globalAlpha=.42;ctx.beginPath();for(let x=0;x<=W;x+=50){ctx.moveTo(x,0);ctx.lineTo(x,H)}const offset=(ambientTime*18)%56;for(let y=-56+offset;y<H;y+=56){ctx.moveTo(0,y);ctx.lineTo(W,y)}ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle='#8ff0b308';ctx.beginPath();ctx.moveTo(W*.5,0);ctx.lineTo(W*.12,H);ctx.lineTo(W*.88,H);ctx.closePath();ctx.fill();ctx.strokeStyle=game.hurtFlash>0?'#ff6b5e':'#4f8c70';ctx.lineWidth=1;ctx.setLineDash(DASH);ctx.beginPath();ctx.moveTo(0,player.y+28);ctx.lineTo(W,player.y+28);ctx.stroke();ctx.setLineDash(EMPTY_DASH);ctx.fillStyle=game.hurtFlash>0?'#ff6b5e':'#70b58e';ctx.font='700 9px Arial';ctx.textAlign='left';ctx.globalAlpha=.7;ctx.fillText('LAST LINE / 最后防线',12,player.y+43);ctx.globalAlpha=1}
+function drawBurnZones(){const a=burnZones.active;ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<a.length;i++){const z=a[i];if(!z.active)continue;const alpha=clamp(z.life/z.maxLife,0,1);ctx.globalAlpha=.08+.09*alpha;ctx.fillStyle='#ff743d';ctx.beginPath();ctx.arc(z.x,z.y,z.r*(1+.04*Math.sin(ambientTime*8+z.phase)),0,TAU);ctx.fill();ctx.globalAlpha=.5*alpha;ctx.strokeStyle='#ff9c55';ctx.lineWidth=1.5;ctx.setLineDash(BURN_DASH);ctx.beginPath();ctx.arc(z.x,z.y,z.r*.82,0,TAU);ctx.stroke();ctx.setLineDash(EMPTY_DASH)}ctx.restore()}
+function drawEnemy(e){
+  const bob=e.stun>0?0:Math.sin(ambientTime*3+e.phase)*1.4;ctx.save();ctx.translate(e.x,e.y+bob);
+  if(e.boss){ctx.rotate(Math.sin(ambientTime+e.phase)*.035);ctx.fillStyle=e.flash>0?'#fff5dc':'#78352f';ctx.strokeStyle='#ffc857';ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<8;i++){const a=i*TAU/8-Math.PI/8,x=Math.cos(a)*e.r,y=Math.sin(a)*e.r;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#321814';ctx.beginPath();ctx.moveTo(-24,-21);ctx.lineTo(-12,-39);ctx.lineTo(-5,-24);ctx.lineTo(0,-43);ctx.lineTo(7,-24);ctx.lineTo(24,-21);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#171713';ctx.fillRect(-17,-7,34,14);ctx.fillStyle='#ffe66d';ctx.fillRect(-11,-3,7,6);ctx.fillRect(4,-3,7,6)}
+  else if(e.elite){ctx.rotate(Math.sin(ambientTime*1.5+e.phase)*.06);ctx.fillStyle=e.flash>0?'#f4fff7':e.trait==='regen'?'#397554':'#74513b';ctx.strokeStyle=e.trait==='regen'?'#8ff0b3':'#ffc857';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6-Math.PI/2,x=Math.cos(a)*e.r,y=Math.sin(a)*e.r;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#111c18';ctx.fillRect(-9,-4,18,8);ctx.fillStyle=e.trait==='regen'?'#b9ffca':'#ffe2a0';ctx.fillRect(-6,-2,4,4);ctx.fillRect(2,-2,4,4);if(e.trait==='shield'&&e.shield>0){ctx.globalAlpha=.3+.16*Math.sin(ambientTime*5+e.phase);ctx.strokeStyle='#66d9ef';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,e.r+5,0,TAU);ctx.stroke();ctx.globalAlpha=1}}
+  else{ctx.fillStyle=e.flash>0?'#f4fff7':e.variant===0?'#82473f':e.variant===1?'#635040':'#3e5e51';ctx.strokeStyle=e.burnTime>0?'#ff9c55':e.poisonStacks>0?'#8fe56f':'#ff796b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,e.r);ctx.lineTo(-e.r,-e.r*.6);ctx.lineTo(-e.r*.42,-e.r);ctx.lineTo(0,-e.r*.55);ctx.lineTo(e.r*.42,-e.r);ctx.lineTo(e.r,-e.r*.6);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#ffd2a0';ctx.fillRect(-6,-3,3,3);ctx.fillRect(3,-3,3,3)}
+  if(e.poisonStacks>0){ctx.fillStyle='#b8ff78';for(let i=0;i<e.poisonStacks;i++){const a=ambientTime*2+i*TAU/CONFIG.effects.poisonStackMax;ctx.beginPath();ctx.arc(Math.cos(a)*(e.r+5),Math.sin(a)*(e.r+5),2,0,TAU);ctx.fill()}}
+  if(e.burnTime>0){ctx.fillStyle='#ffad66';for(let i=0;i<3;i++){const x=(i-1)*7,y=-e.r-4-Math.sin(ambientTime*9+i)*4;ctx.beginPath();ctx.moveTo(x,y-6);ctx.lineTo(x+3,y+3);ctx.lineTo(x-3,y+3);ctx.closePath();ctx.fill()}}
+  if(e.stun>0){ctx.strokeStyle='#ffe66d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,e.r+8,ambientTime*8,ambientTime*8+Math.PI*1.3);ctx.stroke()}
+  ctx.restore();if(e.elite||e.hp<e.maxHp){const width=e.r*2,x=e.x-e.r,y=e.y-e.r-12;ctx.fillStyle='#07100e';ctx.fillRect(x,y,width,4);ctx.fillStyle=e.elite?'#ffc857':'#ff796b';ctx.fillRect(x,y,width*clamp(e.hp/e.maxHp,0,1),4);if(e.maxShield>0&&e.shield>0){ctx.fillStyle='#07100e';ctx.fillRect(x,y-6,width,3);ctx.fillStyle='#66d9ef';ctx.fillRect(x,y-6,width*clamp(e.shield/e.maxShield,0,1),3)}}
+}
+function drawEnemies(){const a=enemies.active;for(let i=0;i<a.length;i++)if(a[i].active)drawEnemy(a[i])}
+function drawStrikes(){
+  const list=strikes.active;ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+  for(let i=0;i<list.length;i++){
+    const s=list[i];if(!s.active)continue;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.angle);ctx.globalAlpha=.35;ctx.strokeStyle='#ffe66d';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(0,15);ctx.stroke();ctx.globalAlpha=1;ctx.strokeStyle='#fff9d4';ctx.lineWidth=1.25;ctx.stroke();ctx.restore();
+  }
+  ctx.restore();
+}
+function drawProjectiles(){const a=projectiles.active;for(let i=0;i<a.length;i++){const b=a[i];if(!b.active)continue;ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.angle);if(b.type==='knife'){ctx.fillStyle='#d9ffe1';ctx.shadowColor='#8ff0b3';ctx.shadowBlur=6;ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(b.r*.75,5);ctx.lineTo(0,10);ctx.lineTo(-b.r*.75,5);ctx.closePath();ctx.fill()}else{ctx.globalAlpha=.25;ctx.fillStyle='#ff653e';ctx.beginPath();ctx.arc(0,5,b.r*1.7,0,TAU);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#ff9c55';ctx.shadowColor='#ff6b3e';ctx.shadowBlur=10;ctx.beginPath();ctx.arc(0,0,b.r,0,TAU);ctx.fill();ctx.fillStyle='#ffe09a';ctx.beginPath();ctx.arc(-2,-2,b.r*.42,0,TAU);ctx.fill()}ctx.restore()}}
+function drawBeams(){const a=beams.active;ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';for(let i=0;i<a.length;i++){const b=a[i];if(!b.active)continue;const alpha=clamp(b.life/b.maxLife,0,1);ctx.globalAlpha=alpha*.48;ctx.strokeStyle=b.color;ctx.lineWidth=b.width*1.9;ctx.shadowBlur=0;ctx.beginPath();ctx.moveTo(b.x1,b.y1);const segments=9,dx=b.x2-b.x1,dy=b.y2-b.y1;for(let s=1;s<segments;s++){const t=s/segments,jitter=(s%2===0?-1:1)*(5+Math.sin(b.seed+s*3.7)*3)*(1-Math.abs(t-.5));ctx.lineTo(b.x1+dx*t+(Math.abs(dy)>Math.abs(dx)?jitter:0),b.y1+dy*t+(Math.abs(dx)>=Math.abs(dy)?jitter:0))}ctx.lineTo(b.x2,b.y2);ctx.stroke();ctx.globalAlpha=alpha*.65;ctx.shadowBlur=0;ctx.strokeStyle='#fff9d4';ctx.lineWidth=Math.max(1,b.width*.32);ctx.stroke()}ctx.restore()}
+function drawDrops(){const a=drops.active;for(let i=0;i<a.length;i++){const d=a[i];if(!d.active)continue;const color=d.type==='weapon'?'#66d9ef':'#ffc857',y=d.y+Math.sin(d.phase)*3;ctx.save();ctx.translate(d.x,y);ctx.rotate(Math.sin(d.phase*.7)*.12);ctx.shadowColor=color;ctx.shadowBlur=14;ctx.fillStyle='#10241f';ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.rect(-13,-13,26,26);ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle=color;if(d.type==='weapon'){ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(7,3);ctx.lineTo(2,2);ctx.lineTo(2,9);ctx.lineTo(-2,9);ctx.lineTo(-2,2);ctx.lineTo(-7,3);ctx.closePath();ctx.fill()}else{ctx.fillRect(-8,-2,16,4);ctx.fillRect(-2,-8,4,16)}ctx.restore()}}
+function drawPlayer(){const recoil=game.recoil>0?3:0,flash=game.hurtFlash>0&&Math.floor(game.hurtFlash*24)%2===0,color=CONFIG.weapons[game.weapon].color;ctx.save();ctx.translate(player.x,player.y+recoil);ctx.globalAlpha=.22;ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(0,19,29,8,0,0,TAU);ctx.fill();ctx.globalAlpha=1;const flame=10+Math.sin(ambientTime*30)*4;ctx.fillStyle='#ffc857';ctx.beginPath();ctx.moveTo(-6,13);ctx.lineTo(0,13+flame);ctx.lineTo(6,13);ctx.closePath();ctx.fill();ctx.fillStyle=flash?'#ff6b5e':'#d8eee1';ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-23);ctx.lineTo(11,-5);ctx.lineTo(23,10);ctx.lineTo(8,7);ctx.lineTo(0,15);ctx.lineTo(-8,7);ctx.lineTo(-23,10);ctx.lineTo(-11,-5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#10251f';ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(6,2);ctx.lineTo(0,7);ctx.lineTo(-6,2);ctx.closePath();ctx.fill();ctx.fillStyle=color;ctx.fillRect(-2,-9,4,10);ctx.restore()}
+function drawParticles(){const a=particles.active;ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<a.length;i++){const p=a[i];if(!p.active)continue;ctx.globalAlpha=clamp(p.life/p.maxLife,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size)}ctx.restore()}
+function drawDamageTexts(){const a=damageTexts.active;ctx.textAlign='center';ctx.textBaseline='middle';for(let i=0;i<a.length;i++){const t=a[i];if(!t.active)continue;ctx.globalAlpha=clamp(t.life/t.maxLife*1.5,0,1);ctx.fillStyle=t.color;ctx.font='900 '+t.size+'px Arial';ctx.shadowColor='#071312';ctx.shadowBlur=3;ctx.fillText(t.text,t.x,t.y)}ctx.shadowBlur=0;ctx.globalAlpha=1}
+function drawAim(){if(state!=='aiming')return;const radius=CONFIG.effects.bigLightningRadius;ctx.save();ctx.fillStyle='#ffe66d12';ctx.strokeStyle='#ffe66d';ctx.lineWidth=2;ctx.setLineDash(DASH);ctx.beginPath();ctx.arc(aim.x,aim.y,radius,0,TAU);ctx.fill();ctx.stroke();ctx.setLineDash(EMPTY_DASH);ctx.beginPath();ctx.moveTo(aim.x-18,aim.y);ctx.lineTo(aim.x+18,aim.y);ctx.moveTo(aim.x,aim.y-18);ctx.lineTo(aim.x,aim.y+18);ctx.stroke();ctx.fillStyle='#fff3a1';ctx.font='800 12px "Microsoft YaHei",sans-serif';ctx.textAlign='center';ctx.fillText('大闪电落点',aim.x,aim.y-radius-12);ctx.restore()}
+function drawTutorial(){if(state==='playing'&&game.wave===1&&game.elapsed<5){ctx.globalAlpha=clamp(5-game.elapsed,0,1);ctx.fillStyle='#dcece3';ctx.font='700 13px "Microsoft YaHei",sans-serif';ctx.textAlign='center';ctx.fillText('按住画面左右拖动 · 武器自动攻击',W/2,H-26);ctx.globalAlpha=1}}
+function render(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';drawBackground();ctx.save();if(game.shake>0&&!reducedMotion)ctx.translate(Math.sin(ambientTime*91)*game.shake,Math.cos(ambientTime*77)*game.shake*.65);drawBurnZones();drawDrops();drawEnemies();drawStrikes();drawProjectiles();drawBeams();drawPlayer();drawParticles();drawDamageTexts();drawAim();ctx.restore();drawTutorial();if(game.hurtFlash>0){ctx.globalAlpha=game.hurtFlash*.22;ctx.fillStyle='#ff3d35';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}}
+
+/* ============================ 主循环与测试探针 ============================ */
+function frame(now){const raw=lastTime?(now-lastTime)/1000:0,dt=Math.min(CONFIG.maxFrameDelta,Math.max(0,raw));lastTime=now;ambientTime+=reducedMotion?dt*.15:dt;hudTimer+=dt;if(state==='playing'){accumulator+=dt;let steps=0;while(accumulator>=STEP&&steps<3&&state==='playing'){update(STEP);accumulator-=STEP;steps++}if(steps===3)accumulator=0}else if(state==='wave')updateWave(dt);render();updateHud();perf.frames++;perf.clock+=dt;if(perf.clock>=1){perf.fps=Math.round(perf.frames/perf.clock);perf.frames=0;perf.clock=0}if(!window.__GAME_READY__)window.__GAME_READY__=true;requestAnimationFrame(frame)}
+window.__gameProbe=()=>({state,hp:game.hp,elapsed:game.elapsed,kills:game.kills,wave:game.wave,waveLeft:game.waveSpawnLeft+enemies.active.length,waveHp:waveHp(),waveDamage:waveDamage(),weapon:game.weapon,playerX:player.x,playerY:player.y,damage:currentDamage(),rate:attackRate(),quantity:projectileCount(),isBossWave:isBossWave(),bossHp:bossHp(),bossPending:game.bossPending,quantityLevel:game.quantityLevel,damageLevel:game.damageLevel,rateLevel:game.rateLevel,elementLevel:game.elementLevel,levels:totalLevels(),bigCooldown:game.bigCooldown,enemies:enemies.active.length,projectiles:projectiles.active.length,drops:drops.active.length,fps:perf.fps,maxEnemies:perf.maxEnemies,viewport:{width:W,height:H,dpr:DPR}});
+if(new URLSearchParams(location.search).get('test')==='1')window.__NEON_TEST__={
+  spawnDrop(type){const d=drops.obtain();if(!d)return false;d.type=type;d.x=player.x;d.y=player.y-35;d.phase=0;return true},
+  spawnElite(trait='shield'){const e=spawnEnemy(true,trait);if(!e)return false;e.y=180;e.x=W/2;return true},
+  spawnBoss(){const e=spawnBoss();if(!e)return false;e.y=190;return true},
+  spawnTarget(x=W/2,y=H*.42,hp=10000){game.waveSpawnLeft=0;const e=spawnEnemy(false);if(!e)return 0;e.elite=false;e.boss=false;e.r=CONFIG.waves.radius;e.trait='';e.maxShield=e.shield=0;e.x=x;e.y=y;e.speed=0;e.hp=e.maxHp=hp;return e.id},
+  igniteTarget(x=W/2,y=H*.42,hp=100000){const id=this.spawnTarget(x,y,hp),e=enemies.active.find(item=>item.id===id);if(e)applyBurn(e);return id},
+  stopAttacks(){game.attackTimer=Infinity},
+  strikeSnapshots(){return strikes.active.filter(s=>s.active).map(s=>({id:s.id,x:s.x,y:s.y,fromX:s.fromX,fromY:s.fromY,vx:s.vx,vy:s.vy,r:s.r,damage:s.damage,angle:s.angle}))},
+  beamSnapshots(){return beams.active.filter(b=>b.active).map(b=>({x1:b.x1,y1:b.y1,x2:b.x2,y2:b.y2,life:b.life}))},
+  damageTextSnapshots(){return damageTexts.active.filter(t=>t.active).map(t=>({text:t.text,x:t.x,y:t.y,life:t.life}))},
+  chooseQuantity(){const changed=upgradeQuantity();updateHud(true);return changed},
+  chooseDamage(){game.damageLevel++;updateHud(true)},
+  chooseRate(){game.rateLevel++;updateHud(true)},
+  projectileSnapshots(){return projectiles.active.filter(b=>b.active).map(b=>({id:b.id,type:b.type,x:b.x,y:b.y,vx:b.vx,vy:b.vy,angle:b.angle,damage:b.damage}))},
+  enemySnapshots(){return enemies.active.filter(e=>e.active).map(e=>({id:e.id,x:e.x,y:e.y,hp:e.hp,maxHp:e.maxHp,elite:e.elite,boss:e.boss,speed:e.speed,shield:e.shield,stun:e.stun,stunImmunity:e.stunImmunity,poisonStacks:e.poisonStacks,poisonTime:e.poisonTime,poisonBursted:e.poisonBursted,burnLevel:e.burnLevel,burnTime:e.burnTime,burnTicks:e.burnTicks,burnSpreadUsed:e.burnSpreadUsed}))},
+  spawnStress(count=100){game.waveSpawnLeft=0;for(let i=0;i<count;i++){const e=spawnEnemy(false);if(!e)break;e.x=20+(i%10)*(W-40)/9;e.y=105+Math.floor(i/10)*43;e.hp=e.maxHp=100000;e.speed=0}return enemies.active.length},
+  clearEnemies(){for(const e of enemies.active)e.active=false;sweep(enemies)},
+  clearDrops(){for(const d of drops.active)d.active=false;sweep(drops)},
+  setWave(number){clearPools();game.wave=number;startWave(number)},
+  completeWave(){game.waveSpawnLeft=0;for(const e of enemies.active)e.active=false;sweep(enemies)},
+  setElementLevel(level){game.elementLevel=clamp(level,0,CONFIG.effects.maxElementLevel[game.weapon]);updateHud(true)},
+  setElapsed(seconds){game.elapsed=Math.max(0,seconds)},
+  breach(count=1,kind='normal'){for(let i=0;i<count;i++){const e=kind==='boss'?spawnBoss():spawnEnemy(kind==='elite',kind==='elite'?'shield':'');if(!e)break;e.x=player.x;e.y=player.y}return true},
+  enterAim,castBigAt(x,y){if(state==='aiming')castBigLightning(x,y)},
+  snapshot:()=>window.__gameProbe()
+};
+ui.abilityIcon.innerHTML=weaponIcon('lightning');resize();resetRun();updateSoundLabels();showInitialChoice();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
