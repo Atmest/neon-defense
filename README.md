@@ -4,9 +4,9 @@
 
 ## 在线试玩
 
-部署到 GitHub Pages 后，通过以下地址访问（把 `你的用户名` 换成自己的 GitHub 用户名）：
+部署到 GitHub Pages 后，通过以下地址访问：
 
-**https://你的用户名.github.io/neon-defense/**
+**https://Atmest.github.io/neon-defense/**
 
 ## 项目介绍
 
